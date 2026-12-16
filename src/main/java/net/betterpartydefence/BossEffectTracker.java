@@ -37,6 +37,7 @@ final class BossEffectTracker {
 	private final Map<NPC, Observation> observations = new IdentityHashMap<>();
 	private NPC shadowCasterTarget;
 	private int shadowCastTick = NO_TICK;
+	private final Map<NPC, Integer> shadowLandingTicks = new IdentityHashMap<>();
 	private int specialEnergy;
 	private NPC kerisTarget;
 	private int kerisHitTick = NO_TICK;
@@ -157,21 +158,32 @@ final class BossEffectTracker {
 			kerisHitAmount = damage;
 			kerisHitAtMillis = System.currentTimeMillis();
 		}
-		if (npc == shadowCasterTarget && tick - shadowCastTick >= 0
-				&& tick - shadowCastTick <= 1 && damage > 0) {
-			Observation state = observations.computeIfAbsent(npc, key -> new Observation());
-			state.shadowHitTick = tick;
-			confirmShadow(state, npc);
-		}
 	}
 
 	private void confirmShadow(Observation state, NPC npc) {
-		if (npc == shadowCasterTarget && state.shadowGraphicTick != NO_TICK
-				&& state.shadowHitTick == state.shadowGraphicTick
-				&& state.shadowHitTick - shadowCastTick >= 0 && state.shadowHitTick - shadowCastTick <= 1) {
-			tracker.queueSpell(SpellDrain.SHADOW_BARRAGE, npc, state.shadowHitTick);
+		if (npc == shadowCasterTarget
+				&& state.shadowGraphicTick - shadowCastTick >= 0 && state.shadowGraphicTick - shadowCastTick <= 1) {
+			shadowLandingTicks.putIfAbsent(npc, shadowCastTick + barrageHitDelay(npc));
 			shadowCasterTarget = null;
 		}
+	}
+
+	private int barrageHitDelay(NPC npc) {
+		int distance = client.getLocalPlayer().getWorldLocation().distanceTo2D(npc.getWorldLocation());
+		return 2 + (1 + distance) / 3;
+	}
+
+	void releaseShadow() {
+		int tick = client.getTickCount();
+		shadowLandingTicks.entrySet().removeIf(pending -> {
+			if (tick < pending.getValue()) {
+				return false;
+			}
+			if (isCurrentActor(pending.getKey())) {
+				tracker.queueSpell(SpellDrain.SHADOW_BARRAGE, pending.getKey(), tick);
+			}
+			return true;
+		});
 	}
 
 	void settleKeris(BetterPartyDefencePlugin plugin) {
@@ -207,6 +219,7 @@ final class BossEffectTracker {
 
 	void clearBoss(BossDefence boss) {
 		observations.keySet().removeIf(npc -> BossDefence.matchingNpc(npc) == boss);
+		shadowLandingTicks.keySet().removeIf(npc -> BossDefence.matchingNpc(npc) == boss);
 		if (kerisTarget != null && BossDefence.matchingNpc(kerisTarget) == boss) {
 			kerisTarget = null;
 		}
@@ -217,6 +230,7 @@ final class BossEffectTracker {
 
 	void reset() {
 		observations.clear();
+		shadowLandingTicks.clear();
 		kerisTarget = null;
 		kerisArmGeneration++;
 		shadowCasterTarget = null;
@@ -250,7 +264,6 @@ final class BossEffectTracker {
 	private static final class Observation {
 		private int shadowGraphicCycle = NO_TICK;
 		private int shadowGraphicTick = NO_TICK;
-		private int shadowHitTick = NO_TICK;
 		private Projectile vulnerabilityProjectile;
 		SpellDrain vulnerabilitySpell;
 		int vulnerabilityGraphicCycle = NO_TICK;

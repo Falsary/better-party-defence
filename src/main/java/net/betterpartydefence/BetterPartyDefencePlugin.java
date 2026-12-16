@@ -321,6 +321,9 @@ public class BetterPartyDefencePlugin extends Plugin {
 
 		// Party membership is not required for local tracking.
 		localSpecDetector.onGameTick();
+		if (display != null) {
+			display.releaseShadow();
+		}
 		defenceTracker.onGameTick();
 		tfa().onGameTick();
 		initialSyncDisplayGate.expire(tick);
