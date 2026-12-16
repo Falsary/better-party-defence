@@ -140,6 +140,14 @@ final class DefenceDisplayController
 		}
 	}
 
+	void releaseShadow()
+	{
+		if (bossEffects != null)
+		{
+			bossEffects.releaseShadow();
+		}
+	}
+
 	void clearBoss(BossDefence boss)
 	{
 		if (bossEffects != null)
