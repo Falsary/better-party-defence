@@ -27,6 +27,7 @@ final class BossEffectTracker {
 	private static final int VULNERABILITY_PROJECTILE = 168;
 	private static final int CHARGED_TOME_OF_WATER = 25574;
 	private static final int ANCIENT_BARRAGE_ANIMATION = 1979;
+	private static final int ANCIENT_BARRAGE_WALKMERGE_ANIMATION = 10092;
 	private static final int CLIENT_CYCLES_PER_TICK = 30;
 	private static final int NO_TICK = Integer.MIN_VALUE;
 
@@ -52,7 +53,8 @@ final class BossEffectTracker {
 
 	void onLocalAnimation(Actor actor) {
 		Player player = client.getLocalPlayer();
-		if (player == null || actor != player || player.getAnimation() != ANCIENT_BARRAGE_ANIMATION
+		if (player == null || actor != player || (player.getAnimation() != ANCIENT_BARRAGE_ANIMATION
+				&& player.getAnimation() != ANCIENT_BARRAGE_WALKMERGE_ANIMATION)
 				|| !hasShadowSceptre()) {
 			return;
 		}
